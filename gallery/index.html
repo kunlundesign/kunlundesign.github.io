@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Infinite Gallery</title>
+  <meta name="description" content="A continuous gallery of 100 paintings across ten periods, from Song China to the mid-twentieth century.">
+  <meta name="theme-color" content="#0c2c22">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2210%22%20fill%3D%22%230b241c%22%2F%3E%3Cg%20stroke%3D%22%23fff4dc%22%20stroke-width%3D%222%22%20fill%3D%22none%22%20color%3D%22%23fff4dc%22%20transform%3D%22translate(7%201)%22%3E%3Cpath%20d%3D%22M2.5%2043V17a14.5%2014.5%200%200%201%2029%200v26ZM2.5%2038.5h29%22%2F%3E%20%3Cpath%20d%3D%22M17%2028c-2.1-2.6-4.1-4.9-6.6-4.9-2.6%200-4.3%202.1-4.3%204.9s1.7%204.9%204.3%204.9c2.5%200%204.5-2.3%206.6-4.9s4.1-4.9%206.6-4.9c2.6%200%204.3%202.1%204.3%204.9s-1.7%204.9-4.3%204.9c-2.5%200-4.5-2.3-6.6-4.9Z%22%2F%3E%20%3Cpath%20class%3D%22north%22%20d%3D%22M17%208.3q.45%206.05%205.5%206.6-5.05.55-5.5%206.6-.45-6.05-5.5-6.6%205.05-.55%205.5-6.6%22%20stroke%3D%22none%22%20fill%3D%22currentColor%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="modulepreload" href="three.module.js">
+  <link rel="modulepreload" href="paintings.js">
+  <link rel="modulepreload" href="catalogue.js">
+  <link rel="modulepreload" href="interiors.js">
+  <link rel="modulepreload" href="wall-material.js">
+  <link rel="stylesheet" href="gallery.css">
+</head>
+<body>
+<div id="site">
+  <header id="top">
+    <button class="brand" id="brand">
+      <svg class="gallery-mark" aria-hidden="true" viewBox="0 0 34 46">
+        <path d="M2.5 43V17a14.5 14.5 0 0 1 29 0v26ZM2.5 38.5h29"/>
+        <path d="M17 28c-2.1-2.6-4.1-4.9-6.6-4.9-2.6 0-4.3 2.1-4.3 4.9s1.7 4.9 4.3 4.9c2.5 0 4.5-2.3 6.6-4.9s4.1-4.9 6.6-4.9c2.6 0 4.3 2.1 4.3 4.9s-1.7 4.9-4.3 4.9c-2.5 0-4.5-2.3-6.6-4.9Z"/>
+        <path class="north" d="M17 8.3q.45 6.05 5.5 6.6-5.05.55-5.5 6.6-.45-6.05-5.5-6.6 5.05-.55 5.5-6.6" stroke="none" fill="currentColor"/>
+      </svg>
+      <span id="brandName">Infinite Gallery</span>
+    </button>
+    <nav class="navlinks" id="navigation" aria-label="Main navigation">
+      <button data-view="gallery" aria-label="Gallery" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.6" y="4.8" width="8.8" height="14.4" rx="1.8"/><path d="M4.4 6.4 2 7.5v9l2.4 1.1m15.2-11.2L22 7.5v9l-2.4 1.1"/></svg><span>Gallery</span></button>
+      <button data-view="about" aria-label="About"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.35"/><path d="M10.9 11.1h1.25v5.55m-1.55 0h3"/><circle cx="12" cy="7.6" r="1.06" fill="currentColor" stroke="none"/></svg><span>About</span></button>
+      <button data-view="list" aria-label="Collection"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.1" y="3.1" width="7.3" height="7.3" rx="1.7"/><rect x="13.6" y="3.1" width="7.3" height="7.3" rx="1.7"/><rect x="3.1" y="13.6" width="7.3" height="7.3" rx="1.7"/><rect x="13.6" y="13.6" width="7.3" height="7.3" rx="1.7"/></svg><span>Collection</span></button>
+    </nav>
+  </header>
+  <main id="gallery" aria-label="Interactive three-dimensional art gallery" aria-description="Scroll or drag to walk. Use the timeline or arrow keys to move between periods. Select a painting to focus, then select it again for details. Escape steps back. The Collection page lists every painting.">
+    <div id="veil"></div>
+    <div id="gallery-error" hidden>
+      <h1>Explore the collection</h1>
+      <p>The 3D gallery is unavailable on this device.</p>
+      <button class="primary" data-view="list">View all works</button>
+    </div>
+  </main>
+  <div id="controls">
+    <div class="intro" aria-live="polite" aria-atomic="true">
+      <h1 class="intro-caption" id="periodName"></h1>
+      <p class="mask" id="dateLabel">
+        <span id="periodYears" class="sr-only"></span>
+        <span class="rise" id="heading" aria-hidden="true"></span>
+      </p>
+    </div>
+    <div class="walk-buttons">
+      <button class="round" id="prev" aria-label="Previous period"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M12 5 4 12l8 7M4 12h25"/></svg></button>
+      <nav id="timeline" aria-label="Jump to a period"></nav>
+      <button class="round" id="next" aria-label="Next period"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M20 5l8 7-8 7M28 12H3"/></svg></button>
+    </div>
+    <div class="focuscard" aria-live="polite">
+      <button id="focusOpen"><span id="focusTitle"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.25 4.75 7.25 7.25-7.25 7.25"/></svg></button>
+      <p class="byline" id="focusMeta"></p>
+    </div>
+    <button id="unfocus" class="round" aria-label="Step back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+  </div>
+  <section id="list" class="screen" aria-label="All works" inert>
+    <div class="sectionhead">
+      <h1 id="listTitle" tabindex="-1">The <em>Collection</em></h1>
+      <label class="picker">
+        <select id="periodFilter" aria-label="Filter collection by period"><option value="all">All periods</option></select>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </label>
+    </div>
+    <div id="listgrid"></div>
+  </section>
+  <section id="page" class="screen" aria-label="Artwork details" inert>
+    <div class="pageback"><button class="textlink" data-view="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.75 4.75-7.25 7.25 7.25 7.25"/></svg>Collection</button></div>
+    <article class="work">
+      <div class="work-visual">
+        <button id="zoomOpen">
+          <span class="art" id="mainArt"></span>
+          <span class="zoom-glyph glass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6-6 6M4 14v6h6m-6 0 6-6"/></svg></span>
+        </button>
+      </div>
+      <div class="work-info">
+        <p id="workPeriod"></p>
+        <h1 id="workTitle" tabindex="-1"></h1>
+        <p class="artistline byline" id="artistline"></p>
+        <p id="description" class="desc"></p>
+        <div class="credit"><span id="holding"></span><a id="workSource" target="_blank" rel="noopener noreferrer">Image source <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+        <div class="work-footer">
+          <button class="primary" id="roomBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.6" y="4.8" width="8.8" height="14.4" rx="1.8"/><path d="M4.4 6.4 2 7.5v9l2.4 1.1m15.2-11.2L22 7.5v9l-2.4 1.1"/></svg>View in gallery</button>
+          <div class="work-nav">
+            <button class="round" id="workPrev" aria-label="Previous painting"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.75 4.75-7.25 7.25 7.25 7.25"/></svg></button>
+            <span id="position"></span>
+            <button class="round" id="workNext" aria-label="Next painting"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.25 4.75 7.25 7.25-7.25 7.25"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </article>
+    <div class="related"><h2 id="relatedHeading"></h2><div id="related" class="related-grid"></div></div>
+  </section>
+  <section id="about" class="screen" aria-label="About the gallery" inert>
+    <div class="aboutgrid">
+      <div><h1 id="aboutTitle" tabindex="-1"></h1><div id="bio"></div><button class="primary" data-view="list">Explore the collection <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.25 4.75 7.25 7.25-7.25 7.25"/></svg></button></div>
+      <div class="art"></div>
+    </div>
+  </section>
+</div>
+<dialog id="lightbox" aria-label="Enlarged painting">
+  <img id="zoomImage" alt="">
+  <button class="round" aria-label="Close image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+</dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
