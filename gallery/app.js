@@ -1,5 +1,5 @@
 import * as THREE from './three.module.js';
-import {COLLECTION} from './artworks.config.js';
+import {COLLECTION} from './artworks.config.js?v=20261224b';
 import {createWalls} from './wall-material.js';
 import {FINISHES} from './interiors.js';
 const {periods}=COLLECTION;
@@ -197,8 +197,12 @@ function fov(){
 function loadPrint(p){
   if(loads.has(p.index))return loads.get(p.index);
   const promise=(async()=>{
-    const img=new Image();img.decoding='async';img.src=p.image;await img.decode();
-    const scale=Math.min(1,(small.matches?490:650)/Math.max(p.width,p.height));
+    const img=new Image();img.decoding='async';img.src=p.preview||p.image;
+    // A load event supports older WebViews too; the embedded preview never hits the network.
+    if(!img.complete||!img.naturalWidth)await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject});
+    if(img.decode)await img.decode().catch(()=>{});
+    if(!img.naturalWidth)throw Error('Image unavailable');
+    const scale=Math.min(1,(small.matches?490:650)/Math.max(p.width,p.height),img.naturalWidth/p.width,img.naturalHeight/p.height);
     const raster=document.createElement('canvas');
     raster.width=Math.round(p.width*scale);raster.height=Math.round(p.height*scale);
     const ctx=raster.getContext('2d',{alpha:false});ctx.imageSmoothingQuality='high';
@@ -211,6 +215,31 @@ function loadPrint(p){
     dirty=true;
   })().catch(()=>{loads.delete(p.index);toast('An image could not load. Please refresh the gallery.')});
   loads.set(p.index,promise);return promise;
+}
+// Refine the focused canvas without ever replacing the preview with an empty frame.
+const sharper=new Map();
+function sharpenPrint(p){
+  if(sharper.has(p.index))return;
+  const full=new Image();full.decoding='async';
+  sharper.set(p.index,full);
+  full.onload=()=>{
+    loadPrint(p).then(()=>{
+      const scale=Math.min(1,(small.matches?490:650)/Math.max(p.width,p.height));
+      const raster=document.createElement('canvas');
+      raster.width=Math.round(p.width*scale);raster.height=Math.round(p.height*scale);
+      const ctx=raster.getContext('2d',{alpha:false});ctx.imageSmoothingQuality='high';
+      ctx.drawImage(full,0,0,raster.width,raster.height);pictures.set(p.image,raster);
+      if(!software){
+        const m=printMats[p.index];
+        const old=m.map,map=new THREE.CanvasTexture(raster);map.colorSpace=THREE.SRGBColorSpace;
+        map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+        m.map=map;m.color.set('#ffffff');m.needsUpdate=true;old?.dispose();
+      }
+      sharper.set(p.index,true);dirty=true;
+    });
+  };
+  full.onerror=()=>sharper.delete(p.index);
+  full.src=p.image;
 }
 function loadPeriod(i){return Promise.all(prints.filter(p=>p.periodId===i).map(loadPrint))}
 function setupScene(){
@@ -296,7 +325,7 @@ function focus(mesh){
   if(!focusMesh)target=pose.th;
   focusMesh=mesh;current=mesh.userData.index;const p=prints[current];
   rollTo(p.periodId,640);
-  loadPrint(p);$('controls').classList.add('focused');
+  loadPrint(p);sharpenPrint(p);$('controls').classList.add('focused');
   $('focusTitle').textContent=p.title;setByline($('focusMeta'),p);
   $('focusOpen').setAttribute('aria-label','View '+p.title+' by '+p.artist);
   startGlide(focusPose(mesh));
@@ -697,7 +726,9 @@ function setArt(el,i){
   const p=prints[i];el.dataset.art=i;el.style.setProperty('--ratio',p.width/p.height);
   el.style.aspectRatio=p.width+' / '+p.height;
   el.setAttribute('role','img');el.setAttribute('aria-label',p.title+' by '+p.artist);
-  el.style.backgroundImage='url('+JSON.stringify(p.image)+')';return el;
+  // The bundled preview remains visible even if the separate high-resolution request fails.
+  const preview='url('+JSON.stringify(p.preview||p.image)+')';
+  el.style.backgroundImage=(el.id==='mainArt'||el.closest('#about')?'url('+JSON.stringify(p.image)+'), ':'')+preview;return el;
 }
 function makeArt(i){return setArt(node('div',null,'art'),i)}
 let flyAnim;
@@ -804,8 +835,9 @@ function openArtwork(i,source=null){
 function browse(dir){openArtwork(wrap(current+dir,prints.length))}
 $('workPrev').onclick=()=>browse(-1);$('workNext').onclick=()=>browse(1);
 $('zoomOpen').onclick=()=>{
-  const p=prints[current];$('zoomImage').src=p.image;$('zoomImage').alt=p.title+' by '+p.artist;
+  const p=prints[current],zoom=$('zoomImage');zoom.src=p.preview||p.image;zoom.alt=p.title+' by '+p.artist;
   $('lightbox').showModal();
+  const full=new Image();full.onload=()=>{if($('lightbox').open&&prints[current]===p)zoom.src=p.image};full.src=p.image;
 };
 $('lightbox').onclick=()=>$('lightbox').close();
 window.addEventListener('keydown',e=>{

@@ -1,4 +1,4 @@
-import { CATALOGUE } from './catalogue.js';
+import { CATALOGUE } from './catalogue.js?v=20261224b';
 
 // The reader follows the date of each work. The two walls have a different
 // order to pair colour, format and sight lines across the gallery.

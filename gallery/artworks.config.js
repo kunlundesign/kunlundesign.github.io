@@ -1,4 +1,4 @@
-import { PERIODS } from './paintings.js';
+import { PERIODS } from './paintings.js?v=20261224b';
 
 export const COLLECTION = {
   title: 'Infinite Gallery',
